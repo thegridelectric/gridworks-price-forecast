@@ -3,10 +3,10 @@
 The actor's loop steps the publication watcher. A document the watcher
 builds is announced: broadcast once on the radio channel named for the
 forecast's market, as soon as the actor's rabbit channel is up and the
-startup delay has passed. The kept document is announced again each
-time the rabbit channel comes up, so a peer that bound its queue after
-the document was built still receives it. The watcher has already
-written the document to the data dir, where the read API finds it.
+startup delay has passed. The document kept from before a restart is
+announced the same way at start, so a journal that started with the
+actor has it. The watcher has already written the document to the data
+dir, where the read API finds it.
 
 `send` is fire-and-forget and rabbit discards a broadcast no queue is
 bound for, so a broadcast made before the actor's own channel is open,
@@ -40,7 +40,7 @@ def market_name(forecast: PriceForecast) -> str:
 
 class PriceActor(GridworksActor):
     """Broadcasts a `gw.price.forecast` for each ISO-NE posting, and the
-    kept one each time its rabbit channel comes up."""
+    kept one once at start."""
 
     def __init__(
         self, settings: GwpfSettings, *, source: DayAheadSource | None = None
@@ -62,10 +62,10 @@ class PriceActor(GridworksActor):
             ),
             ForecastStore(settings.data_dir),
         )
-        # The document waiting to be broadcast, set by the watcher's thread
-        # and by the consumer thread's rabbit startup, cleared when sent.
-        self.unannounced: PriceForecast | None = None
-        self.announce_lock = threading.Lock()
+        # The document waiting to be broadcast, cleared when sent.
+        self.unannounced: PriceForecast | None = (
+            None if self.watcher.kept is None else self.watcher.kept.forecast
+        )
         self.announce_from_s: float = 0
         self.main_thread = threading.Thread(target=self.main, daemon=True)
 
@@ -77,11 +77,6 @@ class PriceActor(GridworksActor):
     def local_stop(self) -> None:
         self._main_loop_running = False
         self.main_thread.join()
-
-    def local_rabbit_startup(self) -> None:
-        """The rabbit channel is up: the kept document is announced on it."""
-        if self.watcher.kept is not None:
-            self.announce(self.watcher.kept.forecast)
 
     def process_message(
         self,
@@ -108,16 +103,11 @@ class PriceActor(GridworksActor):
         startup delay has passed."""
         kept = self.watcher.step(now_s)
         if kept is not None:
-            self.announce(kept.forecast)
+            self.unannounced = kept.forecast
         if channel_up and now_s >= self.announce_from_s:
-            with self.announce_lock:
-                forecast, self.unannounced = self.unannounced, None
+            forecast, self.unannounced = self.unannounced, None
             if forecast is not None:
                 self.publish(forecast)
-
-    def announce(self, forecast: PriceForecast) -> None:
-        with self.announce_lock:
-            self.unannounced = forecast
 
     def publish(self, forecast: PriceForecast) -> None:
         envelope = self.broadcast_envelope(
