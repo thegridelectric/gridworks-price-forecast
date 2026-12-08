@@ -16,9 +16,10 @@ at the same hour of day.
 The service builds one forecast per ISO-NE posting. It asks ISO-NE what
 has been posted, every five minutes from 12:30 Eastern until tomorrow's
 prices appear and hourly otherwise, and builds a 72-hour forecast with a
-new id when the posting changes. That forecast is broadcast once and
-kept on disk, with a note beside it of the ISO-NE posting it was built
-from and how many of its hours are ISO-NE's own. What a caller pulls over HTTP is the kept forecast's next
+new id when the posting changes. That forecast is broadcast once the
+service is on the broker, again whenever it rejoins it, and kept on
+disk, with a note beside it of the ISO-NE posting it was built from and
+how many of its hours are ISO-NE's own. What a caller pulls over HTTP is the kept forecast's next
 48 hours under the same id, so every pulled value is in the broadcast
 forecast with that id.
 
@@ -29,8 +30,11 @@ JSON-Schema contracts for GridWorks boundaries, canonical at
 [`thegridelectric/sema`](https://github.com/thegridelectric/sema):
 `gw.price.forecast`, listed in `src/gwpf/sema_seed_request.yaml`.
 
-Broadcast on RabbitMQ by the actor, once per forecast, on the radio
-channel named for the market (`e.<product>.<MarketMaker alias>`).
+Broadcast on RabbitMQ by the actor on the radio channel named for the
+market (`e.<product>.<MarketMaker alias>`): each new forecast once, and
+the kept forecast again each time the actor's rabbit channel comes up.
+The first broadcast waits `GWPF_ANNOUNCE_STARTUP_DELAY_S` seconds after
+start, so a journal starting alongside the actor has bound its queue.
 
 Served over HTTP, read-only, the response byte-identical to the word's
 wire form:

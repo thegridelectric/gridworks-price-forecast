@@ -1,9 +1,18 @@
-"""PriceActor: watches ISO-NE and broadcasts each new forecast document.
+"""PriceActor: watches ISO-NE and broadcasts the forecast document.
 
-The actor's loop steps the publication watcher. When the watcher builds
-a forecast document the actor broadcasts it once, on the radio channel
-named for the forecast's market. The watcher has already written the
-document to the data dir, where the read API finds it.
+The actor's loop steps the publication watcher. A document the watcher
+builds is announced: broadcast once on the radio channel named for the
+forecast's market, as soon as the actor's rabbit channel is up and the
+startup delay has passed. The kept document is announced again each
+time the rabbit channel comes up, so a peer that bound its queue after
+the document was built still receives it. The watcher has already
+written the document to the data dir, where the read API finds it.
+
+`send` is fire-and-forget and rabbit discards a broadcast no queue is
+bound for, so a broadcast made before the actor's own channel is open,
+or before the journal has bound its queue in a stack that starts all
+at once, is lost without a trace. The announcement rules above are
+what keeps the journal's copy of the document whole.
 """
 
 import json
@@ -30,7 +39,8 @@ def market_name(forecast: PriceForecast) -> str:
 
 
 class PriceActor(GridworksActor):
-    """Broadcasts a `gw.price.forecast` for each ISO-NE posting."""
+    """Broadcasts a `gw.price.forecast` for each ISO-NE posting, and the
+    kept one each time its rabbit channel comes up."""
 
     def __init__(
         self, settings: GwpfSettings, *, source: DayAheadSource | None = None
@@ -52,15 +62,26 @@ class PriceActor(GridworksActor):
             ),
             ForecastStore(settings.data_dir),
         )
+        # The document waiting to be broadcast, set by the watcher's thread
+        # and by the consumer thread's rabbit startup, cleared when sent.
+        self.unannounced: PriceForecast | None = None
+        self.announce_lock = threading.Lock()
+        self.announce_from_s: float = 0
         self.main_thread = threading.Thread(target=self.main, daemon=True)
 
     def local_start(self) -> None:
+        self.announce_from_s = time.time() + self.settings.announce_startup_delay_s
         self._main_loop_running = True
         self.main_thread.start()
 
     def local_stop(self) -> None:
         self._main_loop_running = False
         self.main_thread.join()
+
+    def local_rabbit_startup(self) -> None:
+        """The rabbit channel is up: the kept document is announced on it."""
+        if self.watcher.kept is not None:
+            self.announce(self.watcher.kept.forecast)
 
     def process_message(
         self,
@@ -76,12 +97,27 @@ class PriceActor(GridworksActor):
     def main(self) -> None:
         while self._main_loop_running:
             try:
-                kept = self.watcher.step(time.time())
-                if kept is not None:
-                    self.publish(kept.forecast)
+                self.tick(time.time(), channel_up=self.consuming)
             except Exception:  # noqa: BLE001 -- the loop must survive anything
                 self.logger.exception("watcher step failed")
             time.sleep(TICK_S)
+
+    def tick(self, now_s: float, *, channel_up: bool) -> None:
+        """One pass: step the watcher, announce a document it built, and
+        broadcast what is unannounced once the channel is up and the
+        startup delay has passed."""
+        kept = self.watcher.step(now_s)
+        if kept is not None:
+            self.announce(kept.forecast)
+        if channel_up and now_s >= self.announce_from_s:
+            with self.announce_lock:
+                forecast, self.unannounced = self.unannounced, None
+            if forecast is not None:
+                self.publish(forecast)
+
+    def announce(self, forecast: PriceForecast) -> None:
+        with self.announce_lock:
+            self.unannounced = forecast
 
     def publish(self, forecast: PriceForecast) -> None:
         envelope = self.broadcast_envelope(
