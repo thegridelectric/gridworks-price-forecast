@@ -64,7 +64,9 @@ plus the new hash.
 
 `scripts/regen_sema_snapshot.sh` regenerates the vendored Sema snapshot
 under `src/gwpf/sema` from a sibling `../sema` checkout; never edit the
-snapshot by hand; `ALLOW_STAGED=1` admits words still in staging.
+snapshot by hand. The seed has no `staging` block, so the snapshot is
+published-only; `check_staging.py` in the snapshot fails `./ci.sh` on any
+staging word and on a seed that changed since the build.
 `service/` has the systemd units and the shell aliases a box login uses.
 
 ## The image
