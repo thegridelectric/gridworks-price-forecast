@@ -3,49 +3,70 @@
 The price-forecast service is the fleet's one source of forward
 electricity prices. For each coming hour it forecasts the price a
 MarketMaker will publish for one market: the whole price a bidder in
-that market faces. The LeafTransactiveNode actors read it to run their
-forward-looking optimizers, so a missing forecast is a plan not made.
+that market faces, the wholesale price at the market's pricing node
+plus the delivery price the houses' tariff charges for that hour. The
+houses' transactive nodes read it to plan their heating a day or two
+ahead, so a missing forecast is a plan not made.
 
-Today an hour's forecast price is ISO-NE's day-ahead locational marginal
-price for Keene Rd (location 43790) plus the Versant Rate A-1 "Home Eco
-Rate with Bonus Meter" total-delivery price (`src/gwpf/tariff.py` has
-the table and the windows). The hours ISO-NE has posted are used as they
-are, and hours beyond the last posted one repeat the latest posted LMP
-at the same hour of day.
-
-The service builds one forecast per ISO-NE posting. It asks ISO-NE what
-has been posted, every five minutes from 12:30 Eastern until tomorrow's
-prices appear and hourly otherwise, and builds a 72-hour forecast with a
-new id when the posting changes. That forecast is broadcast once and
-kept on disk, with a note beside it of the ISO-NE posting it was built
-from and how many of its hours are ISO-NE's own. What a caller pulls over HTTP is the kept forecast's next
-48 hours under the same id, so every pulled value is in the broadcast
-forecast with that id.
+The forecast follows the day-ahead market. Once a day, early in the
+afternoon, ISO New England posts the next day's hourly prices; the
+service watches for that posting, every five minutes from 12:30 Eastern
+until tomorrow's prices appear and hourly otherwise, and when it comes
+builds one forecast document for the next three days, with a new
+identity. The hours ISO New England has posted are used as they are,
+and the hours beyond them repeat the latest posted price at the same
+hour of the day. The document is broadcast once for the journal and
+anyone listening, and kept until the next posting, so a restart
+broadcasts the kept document again. What a caller pulls is a view of
+the kept document, the coming two days under the same identity, so
+every pulled value is in a broadcast forecast with that identity.
+Beside the document the service keeps a note of what it was built
+from: which posting, and how many of its hours are ISO New England's
+own.
 
 ## What it speaks
 
-The one boundary is a Sema word, from the versioned vocabulary of
-JSON-Schema contracts for GridWorks boundaries, canonical at
-[`thegridelectric/sema`](https://github.com/thegridelectric/sema):
-`gw.price.forecast`, listed in `src/gwpf/sema_seed_request.yaml`.
+Two Sema words, from the versioned vocabulary of JSON-Schema contracts
+for GridWorks boundaries, canonical at
+[`thegridelectric/sema`](https://github.com/thegridelectric/sema) and
+listed in the seed `src/gwpf/sema_seed_request.yaml`:
+`gw.price.forecast`, one price per hourly slot for one market under one
+forecast identity, which the service emits; and `residential.tou.tariff`,
+the delivery tariff it prices from.
 
-Broadcast on RabbitMQ by the actor, once per forecast, on the radio
-channel named for the market (`e.<product>.<MarketMaker alias>`).
+The forecast leaves the service three ways:
 
-Served over HTTP, read-only, the response byte-identical to the word's
-wire form:
+- Broadcast on RabbitMQ by the actor on the radio channel named for the
+  market (`e.<product>.<MarketMaker alias>`): each new document once,
+  and the document kept from before a restart once at start. The first
+  broadcast waits `GWPF_ANNOUNCE_STARTUP_DELAY_S` seconds after start,
+  so a journal starting alongside the actor has bound its queue.
+- Kept on disk as the document, beside its basis note.
+- Served over HTTP, read-only, the response byte-identical to the word's
+  wire form, at `/<hyphenated service alias>/latest-forecast` (the
+  house pattern), at the path the LTN calls (set by `GWPF_LTN_ROUTE`),
+  with `/ping` beside them and interactive docs at `/docs`.
 
-- `/<hyphenated service alias>/latest-forecast`, the house pattern.
-- The legacy path the LTN calls, set by `GWPF_LTN_ROUTE`.
-- `/ping`.
+## Where the price comes from
 
-Interactive docs at `/docs` once running.
+The wholesale part is ISO New England's day-ahead locational marginal
+price at the market's pricing node (Keene Rd, location 43790), read
+from ISO-NE's web services: first what has been posted, then the posted
+days hour by hour. The delivery part is Versant Rate A-1 "Home Eco Rate
+with Bonus Meter", read hour by hour from the `residential.tou.tariff`
+word: the registry's Versant instance, vendored with the snapshot as
+`src/gwpf/sema/samples/residential.tou.tariff.000.json`, which states
+the sheet's revision, the seasons, the period windows, the delivery
+price of each period in each season and the holidays. `src/gwpf/tariff.py`
+is the reader, and the service keeps no copy of the sheet.
 
 ## Running
 
-Two processes share the data dir. `gwpf rabbit` is the actor: it watches
-ISO-NE, writes the kept forecast and broadcasts it. `gwpf api` serves
-views of the kept forecast and never calls ISO-NE.
+Two processes share the data dir, each a systemd unit on the service's
+box under the identity of the registered GNode it is. `gwpf rabbit` is
+the actor: it watches ISO-NE, keeps the forecast document and broadcasts
+it. `gwpf api` serves views of the kept document and never calls
+ISO-NE.
 
 ```
 cp template.env .env     # fill in the ISO-NE account

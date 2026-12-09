@@ -6,8 +6,6 @@ hyphenated GNodeAlias, and the legacy route the LTN has hard-coded. The
 response body is the sema word itself, byte-identical to `to_dict()`
 wire form, so `/docs` documents the real schema. The façade never calls
 ISO-NE; it reads the document the actor keeps in the data dir.
-
-Run: `uv run uvicorn gwpf.api:app --factory` (env-configured).
 """
 
 import time

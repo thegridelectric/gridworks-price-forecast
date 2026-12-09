@@ -15,6 +15,9 @@ vendor_dir: sema
 initial_targets:
   types:
     gw.price.forecast: {}
+    # The delivery tariff the forecast prices under; its registry sample
+    # is the Versant A-1 instance the service reads.
+    residential.tou.tariff: {}
 
 # Local class/module names drop the gw ceremony inside this package:
 # gw.price.forecast -> PriceForecast. Wire TypeNames are untouched.

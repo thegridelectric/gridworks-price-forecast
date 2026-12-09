@@ -9,24 +9,80 @@
 # ------------------------------------------------------------------
 
 types:
+  gregorian.holiday:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/gregorian.holiday/000.yaml
   gw.price.forecast:
     latest_version: '000'
     versioning_strategy: literal
     versions:
       '000': definitions/types/gw.price.forecast/000.yaml
+  gw.tou.window:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/gw.tou.window/000.yaml
+  residential.tou.tariff:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/residential.tou.tariff/000.yaml
+  tou.delivery.price:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/tou.delivery.price/000.yaml
+  tou.period.schedule:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/tou.period.schedule/000.yaml
+  tou.season:
+    latest_version: '000'
+    versioning_strategy: literal
+    versions:
+      '000': definitions/types/tou.season/000.yaml
 enums:
+  day.of.week:
+    enum_type: literal
+    schema: definitions/enums/day.of.week/000.yaml
+  electric.utility:
+    enum_type: versioned
+    latest_version: '000'
+    versions:
+      '000': definitions/enums/electric.utility/000.yaml
   gw.market.product.name:
     enum_type: versioned
     latest_version: '001'
     versions:
       '001': definitions/enums/gw.market.product.name/001.yaml
+  holiday.observance:
+    enum_type: versioned
+    latest_version: '000'
+    versions:
+      '000': definitions/enums/holiday.observance/000.yaml
   market.price.unit:
     enum_type: versioned
     latest_version: '000'
     versions:
       '000': definitions/enums/market.price.unit/000.yaml
+  tou.period:
+    enum_type: versioned
+    latest_version: '000'
+    versions:
+      '000': definitions/enums/tou.period/000.yaml
 formats:
+  hh.mm: definitions/formats/hh.mm.yaml
+  https.url: definitions/formats/https.url.yaml
+  iana.timezone.str: definitions/formats/iana.timezone.str.yaml
+  iso.date: definitions/formats/iso.date.yaml
   left.right.dot: definitions/formats/left.right.dot.yaml
+  month.day: definitions/formats/month.day.yaml
+  month.number: definitions/formats/month.number.yaml
+  month.weekday.ordinal: definitions/formats/month.weekday.ordinal.yaml
+  positive.float: definitions/formats/positive.float.yaml
   utc.milliseconds: definitions/formats/utc.milliseconds.yaml
   utc.seconds: definitions/formats/utc.seconds.yaml
   uuid4.str: definitions/formats/uuid4.str.yaml
