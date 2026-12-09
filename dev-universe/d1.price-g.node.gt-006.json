@@ -1,9 +1,10 @@
 {
   "TypeName": "g.node.gt",
   "Version": "006",
-  "GNodeId": "0e43260c-5bb4-4f53-b6da-f92b2d9d8834",
+  "GNodeId": "15d1ba3a-8b2e-4691-8107-413374674a4d",
   "Alias": "d1.price",
   "BaseClass": "Logical",
   "GNodeClass": "PriceForecastService",
-  "Status": "Active"
+  "Status": "Active",
+  "DisplayName": "Price"
 }

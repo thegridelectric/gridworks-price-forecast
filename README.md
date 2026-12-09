@@ -60,9 +60,42 @@ uv run gwpf show         # print the forecast view served now
 ```
 
 The defaults are a dev run in the `d1` universe on a local broker, with
-the GNode record in `scripts/dev-g.node.gt.json`.
+the GNode record in `dev-universe/d1.price-g.node.gt-006.json`, a copy of
+the registry's dev-universe export at the commit in
+`dev-universe/REGISTRY_COMMIT`. A refresh is a copy at the new commit
+plus the new hash.
 
 `scripts/regen_sema_snapshot.sh` regenerates the vendored Sema snapshot
 under `src/gwpf/sema` from a sibling `../sema` checkout; never edit the
-snapshot by hand; `ALLOW_STAGED=1` admits words still in staging.
+snapshot by hand. The seed has no `staging` block, so the snapshot is
+published-only; `check_staging.py` in the snapshot fails `./ci.sh` on any
+staging word and on a seed that changed since the build.
 `service/` has the systemd units and the shell aliases a box login uses.
+
+## The image
+
+Every push that changes the code, the identity file or the Dockerfile
+builds one image for linux/amd64 and linux/arm64, each platform on its
+own runner, and pushes it to `ghcr.io/thegridelectric/gwpf`, tagged
+`<YYYYMMDD>__<short sha>` (the commit's UTC date and its first seven
+hex); a push to `main` also moves `latest`. A branch's image is what an
+experiment pins before the branch merges. Pin the dated tag; the full
+commit sha is inside the image as the label
+`org.opencontainers.image.revision`.
+
+The image runs `gwpf`, and its command picks the process: `api` by
+default, or `rabbit`. The dev-universe identity is inside it at
+`/price/g.node.gt.json`, which `GWPF_G_NODE_PATH` already names, so a
+`d1` run sets nothing for identity. Every other setting is a `GWPF_`
+environment variable; there is no `.env` in the image. The kept
+forecast lives under `/data`, so one named volume keeps it across a
+restart:
+
+```
+docker run --env-file price.env -v price-data:/data ghcr.io/thegridelectric/gwpf:<tag> rabbit
+docker run --env-file price.env -v price-data:/data -p 8532:8532 ghcr.io/thegridelectric/gwpf:<tag> api
+```
+
+A local build is `docker build -t gwpf:<YYYYMMDD>__<short sha>__dirty .`:
+no registry prefix, so it cannot be pushed by mistake, and the `__dirty`
+suffix says the tree it came from is not a commit.
