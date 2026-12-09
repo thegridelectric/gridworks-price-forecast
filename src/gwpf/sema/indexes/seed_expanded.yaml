@@ -1,6 +1,6 @@
 metadata:
   generated_from: indexes/public_registry.yaml
-  generated_at: '2026-11-14T22:43:29Z'
+  generated_at: '2026-12-08T01:48:04Z'
   note: Transitive closure of initial_targets
 initial_targets:
 - gw.price.forecast:000

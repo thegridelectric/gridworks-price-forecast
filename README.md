@@ -64,16 +64,20 @@ plus the new hash.
 
 `scripts/regen_sema_snapshot.sh` regenerates the vendored Sema snapshot
 under `src/gwpf/sema` from a sibling `../sema` checkout; never edit the
-snapshot by hand; `ALLOW_STAGED=1` admits words still in staging.
+snapshot by hand. The seed has no `staging` block, so the snapshot is
+published-only; `check_staging.py` in the snapshot fails `./ci.sh` on any
+staging word and on a seed that changed since the build.
 `service/` has the systemd units and the shell aliases a box login uses.
 
 ## The image
 
-Each push to `main` that changes the code, the identity file or the
-Dockerfile builds one image for linux/amd64 and linux/arm64 and pushes
-it to `ghcr.io/thegridelectric/gwpf`, tagged `<YYYYMMDD>__<short sha>`
-(the commit's UTC date and its first seven hex) and `latest`. Pin the
-dated tag; the full commit sha is inside the image as the label
+Every push that changes the code, the identity file or the Dockerfile
+builds one image for linux/amd64 and linux/arm64, each platform on its
+own runner, and pushes it to `ghcr.io/thegridelectric/gwpf`, tagged
+`<YYYYMMDD>__<short sha>` (the commit's UTC date and its first seven
+hex); a push to `main` also moves `latest`. A branch's image is what an
+experiment pins before the branch merges. Pin the dated tag; the full
+commit sha is inside the image as the label
 `org.opencontainers.image.revision`.
 
 The image runs `gwpf`, and its command picks the process: `api` by
