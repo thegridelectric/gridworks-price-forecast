@@ -16,12 +16,13 @@ builds one forecast document for the next three days, with a new
 identity. The hours ISO New England has posted are used as they are,
 and the hours beyond them repeat the latest posted price at the same
 hour of the day. The document is broadcast once for the journal and
-anyone listening, and kept until the next posting; what a caller pulls
-is a view of the kept document, the coming two days under the same
-identity, so every pulled value is in a broadcast forecast with that
-identity. Beside the document the service keeps a note of what it was
-built from: which posting, and how many of its hours are ISO New
-England's own.
+anyone listening, and kept until the next posting, so a restart
+broadcasts the kept document again. What a caller pulls is a view of
+the kept document, the coming two days under the same identity, so
+every pulled value is in a broadcast forecast with that identity.
+Beside the document the service keeps a note of what it was built
+from: which posting, and how many of its hours are ISO New England's
+own.
 
 ## What it speaks
 
@@ -35,8 +36,11 @@ the delivery tariff it prices from.
 
 The forecast leaves the service three ways:
 
-- Broadcast on RabbitMQ by the actor, once per document, on the radio
-  channel named for the market (`e.<product>.<MarketMaker alias>`).
+- Broadcast on RabbitMQ by the actor on the radio channel named for the
+  market (`e.<product>.<MarketMaker alias>`): each new document once,
+  and the document kept from before a restart once at start. The first
+  broadcast waits `GWPF_ANNOUNCE_STARTUP_DELAY_S` seconds after start,
+  so a journal starting alongside the actor has bound its queue.
 - Kept on disk as the document, beside its basis note.
 - Served over HTTP, read-only, the response byte-identical to the word's
   wire form, at `/<hyphenated service alias>/latest-forecast` (the

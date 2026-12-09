@@ -86,7 +86,12 @@ class FailingIsone:
 
 
 def settings(tmp_path: Path) -> GwpfSettings:
-    return GwpfSettings(isone_user="u", isone_api_pass="p", data_dir=tmp_path)
+    return GwpfSettings(
+        isone_user="u",
+        isone_api_pass="p",
+        data_dir=tmp_path,
+        announce_startup_delay_s=30,
+    )
 
 
 def test_parse_captured_day() -> None:

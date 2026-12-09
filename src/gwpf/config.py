@@ -31,6 +31,12 @@ class GwpfSettings(GNodeSettings):
     isone_user: str
     isone_api_pass: SecretStr
 
+    # Seconds from start to the first broadcast. Rabbit discards a
+    # broadcast no queue is bound for, so in a stack that starts all at
+    # once the journal must bind before the actor announces; a long delay
+    # also keeps a crash loop from re-broadcasting the document at once.
+    announce_startup_delay_s: int
+
     # The kept forecast document: written by the actor, read by the API.
     data_dir: Path = Path.home() / ".local" / "share" / "gridworks" / "price-forecast"
 
