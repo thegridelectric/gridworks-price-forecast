@@ -8,8 +8,9 @@ forward-looking optimizers, so a missing forecast is a plan not made.
 
 Today an hour's forecast price is ISO-NE's day-ahead locational marginal
 price for Keene Rd (location 43790) plus the Versant Rate A-1 "Home Eco
-Rate with Bonus Meter" total-delivery price (`src/gwpf/tariff.py` has
-the table and the windows). The hours ISO-NE has posted are used as they
+Rate with Bonus Meter" total-delivery price, read hour by hour from the
+`residential.tou.tariff` word's Versant instance (`src/gwpf/tariff.py`
+is the reader). The hours ISO-NE has posted are used as they
 are, and hours beyond the last posted one repeat the latest posted LMP
 at the same hour of day.
 
@@ -24,10 +25,12 @@ forecast with that id.
 
 ## What it speaks
 
-The one boundary is a Sema word, from the versioned vocabulary of
+The boundaries are Sema words, from the versioned vocabulary of
 JSON-Schema contracts for GridWorks boundaries, canonical at
-[`thegridelectric/sema`](https://github.com/thegridelectric/sema):
-`gw.price.forecast`, listed in `src/gwpf/sema_seed_request.yaml`.
+[`thegridelectric/sema`](https://github.com/thegridelectric/sema), listed
+in `src/gwpf/sema_seed_request.yaml`: `gw.price.forecast`, the word the
+service emits, and `residential.tou.tariff`, the word it prices delivery
+from (the registry's Versant A-1 instance, vendored with the snapshot).
 
 Broadcast on RabbitMQ by the actor, once per forecast, on the radio
 channel named for the market (`e.<product>.<MarketMaker alias>`).

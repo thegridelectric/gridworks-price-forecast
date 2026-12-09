@@ -3,6 +3,13 @@
 
 
 types:
+  gregorian.holiday:
+    latest_version: "000"
+    versioning_strategy: "literal"
+    versions:
+      "000":
+        summary: "Initial version: Name, and one of MonthDay (month.day) or Month (month.number) + Weekday (day.of.week) + Ordinal (month.weekday.ordinal). Axiom 1: exactly one rule form, the triple all or nothing."
+
   gw.price.forecast:
     latest_version: "000"
     versioning_strategy: "literal"
@@ -10,7 +17,54 @@ types:
       "000":
         summary: "Initial version."
 
+  gw.tou.window:
+    latest_version: "000"
+    versioning_strategy: "literal"
+    versions:
+      "000":
+        summary: "Initial version: Start (inclusive) and End (exclusive) hh.mm plus Days (day.of.week list). Axioms: Start strictly before End (no midnight wrap); Days non-empty and duplicate-free."
+
+  residential.tou.tariff:
+    latest_version: "000"
+    versioning_strategy: "literal"
+    versions:
+      "000":
+        summary: "Initial version: Alias, DisplayName, Utility (electric.utility), EffectiveDate (iso.date), SourceUrl (https.url), TimezoneStr, Seasons (tou.season list), Periods (tou.period.schedule list), DeliveryPrices (tou.delivery.price list), Holidays (gregorian.holiday list), HolidayObservance (holiday.observance), HolidayReadAs (day.of.week). Axioms 1-7: per-day window non-overlap; OffPeak has no windows; one entry per rung; seasons tile the leap year; prices complete; no duplicate holidays; Alias names the Utility."
+
+  tou.delivery.price:
+    latest_version: "000"
+    versioning_strategy: "literal"
+    versions:
+      "000":
+        summary: "Initial version: Season (a tou.season Name), Period (tou.period), UsdPerMwh (positive.float)."
+
+  tou.period.schedule:
+    latest_version: "000"
+    versioning_strategy: "literal"
+    versions:
+      "000":
+        summary: "Initial version: Period (tou.period), UtilityLabel, Windows (gw.tou.window list)."
+
+  tou.season:
+    latest_version: "000"
+    versioning_strategy: "literal"
+    versions:
+      "000":
+        summary: "Initial version: Name, Start and End (month.day, inclusive)."
+
 enums:
+  day.of.week:
+    enum_type: "literal"
+    note: "This enum is literal; version 000 is immutable and exclusive."
+    versions:
+      "000": {}
+
+  electric.utility:
+    enum_type: "versioned"
+    note: "This enum is versioned; new versions are additive only."
+    versions:
+      "000": {}
+
   gw.market.product.name:
     enum_type: "versioned"
     note: "This enum is versioned; new versions are additive only."
@@ -19,7 +73,19 @@ enums:
         added_values:
           - "rt60gate1"
 
+  holiday.observance:
+    enum_type: "versioned"
+    note: "This enum is versioned; new versions are additive only."
+    versions:
+      "000": {}
+
   market.price.unit:
+    enum_type: "versioned"
+    note: "This enum is versioned; new versions are additive only."
+    versions:
+      "000": {}
+
+  tou.period:
     enum_type: "versioned"
     note: "This enum is versioned; new versions are additive only."
     versions:

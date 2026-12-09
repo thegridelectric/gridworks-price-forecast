@@ -21,8 +21,9 @@ from gwpf.forecast import (
     view,
 )
 from gwpf.isone import HourlyLmp, Publication, parse_day_ahead, parse_info
+from gwpf.sema.enums import TouPeriod
 from gwpf.sema.types import PriceForecast
-from gwpf.tariff import OFF_PEAK_TIMES1000, ON_PEAK_NON_WINTER_TIMES1000, TARIFF_TZ
+from gwpf.tariff import TARIFF, TARIFF_TZ, delivery_usd_per_mwh
 
 TESTS = Path(__file__).parent
 CAPTURE = TESTS / "isone-da-keene-2026-10-20.xml"
@@ -36,6 +37,11 @@ def at(day: date, hour: int, minute: int = 0) -> int:
             day.year, day.month, day.day, hour, minute, tzinfo=TARIFF_TZ
         ).timestamp()
     )
+
+
+def delivery_times1000(period: TouPeriod) -> int:
+    """The captured day is in October, the tariff's Non-Winter season."""
+    return round(delivery_usd_per_mwh(TARIFF, "Non-Winter", period) * 1000)
 
 
 # 09:10 on the captured day, before ISO-NE posts tomorrow.
@@ -103,9 +109,9 @@ def test_document_prices_and_basis(tmp_path: Path) -> None:
     assert forecast.slot_start_s[0] == at(CAPTURED_DAY, 10)
     prices = forecast.price_x1000_list
     # 10:00 on the captured day: ISO-NE's LMP of -5.30 plus on-peak delivery.
-    assert prices[0] == -5300 + ON_PEAK_NON_WINTER_TIMES1000
+    assert prices[0] == -5300 + delivery_times1000(TouPeriod.OnPeak)
     # Midnight, past the posted day, repeats the posted midnight's LMP.
-    assert prices[14] == 29240 + OFF_PEAK_TIMES1000
+    assert prices[14] == 29240 + delivery_times1000(TouPeriod.OffPeak)
     # The 14 hours from 10:00 through 23:00 are ISO-NE's own.
     assert basis == (forecast.forecast_uid, POSTED_S, 14)
     assert PriceForecast.from_bytes(forecast.to_bytes()) == forecast

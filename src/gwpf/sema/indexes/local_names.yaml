@@ -1,5 +1,15 @@
 enums:
+  day.of.week: day.of.week
+  electric.utility: electric.utility
   gw.market.product.name: market.product.name
+  holiday.observance: holiday.observance
   market.price.unit: market.price.unit
+  tou.period: tou.period
 types:
+  gregorian.holiday: gregorian.holiday
   gw.price.forecast: price.forecast
+  gw.tou.window: tou.window
+  residential.tou.tariff: residential.tou.tariff
+  tou.delivery.price: tou.delivery.price
+  tou.period.schedule: tou.period.schedule
+  tou.season: tou.season

@@ -1,20 +1,86 @@
 # GENERATED FILE - DO NOT EDIT
 # Generated from definitions/registry.yaml
 
-types: {}
+types:
+  gregorian.holiday:
+    '000':
+      used_by:
+      - residential.tou.tariff:000
+  gw.tou.window:
+    '000':
+      used_by:
+      - tou.period.schedule:000
+  tou.delivery.price:
+    '000':
+      used_by:
+      - residential.tou.tariff:000
+  tou.period.schedule:
+    '000':
+      used_by:
+      - residential.tou.tariff:000
+  tou.season:
+    '000':
+      used_by:
+      - residential.tou.tariff:000
 enums:
+  day.of.week:
+    '000':
+      used_by:
+      - gregorian.holiday:000
+      - gw.tou.window:000
+      - residential.tou.tariff:000
+  electric.utility:
+    '000':
+      used_by:
+      - residential.tou.tariff:000
   gw.market.product.name:
     '001':
       used_by:
       - gw.price.forecast:000
+  holiday.observance:
+    '000':
+      used_by:
+      - residential.tou.tariff:000
   market.price.unit:
     '000':
       used_by:
       - gw.price.forecast:000
+  tou.period:
+    '000':
+      used_by:
+      - residential.tou.tariff:000
+      - tou.delivery.price:000
+      - tou.period.schedule:000
 formats:
+  hh.mm:
+    used_by:
+    - gw.tou.window:000
+  https.url:
+    used_by:
+    - residential.tou.tariff:000
+  iana.timezone.str:
+    used_by:
+    - residential.tou.tariff:000
+  iso.date:
+    used_by:
+    - residential.tou.tariff:000
   left.right.dot:
     used_by:
     - gw.price.forecast:000
+    - residential.tou.tariff:000
+  month.day:
+    used_by:
+    - gregorian.holiday:000
+    - tou.season:000
+  month.number:
+    used_by:
+    - gregorian.holiday:000
+  month.weekday.ordinal:
+    used_by:
+    - gregorian.holiday:000
+  positive.float:
+    used_by:
+    - tou.delivery.price:000
   utc.milliseconds:
     used_by:
     - gw.price.forecast:000
